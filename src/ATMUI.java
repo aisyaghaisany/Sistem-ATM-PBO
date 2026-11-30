@@ -1,8 +1,7 @@
-
-import javax.swing.*;
 import java.awt.*;
 import java.text.NumberFormat;
 import java.util.Locale;
+import javax.swing.*;
 
 public class ATMUI extends JFrame {
 
@@ -11,17 +10,28 @@ public class ATMUI extends JFrame {
     private final Color lightBlue = new Color(35, 115, 205);
     private final Color white = Color.WHITE;
 
-    private final String[] nama = {"Aisya", "Budi", "Citra"};
-    private final String[] nomor = {"11111", "22222", "33333"};
-    private final String[] pin = {"1234", "5678", "1111"};
-    private final double[] saldo = {1000000, 2000000, 1500000};
+    private Nasabah nasabah;
+    private Rekening rekening;
 
-    private int akunAktif = -1;
+    private final Nasabah[] daftarNasabah = {
+        new Nasabah("Aisya", "11111"),
+        new Nasabah("Budi", "22222"),
+        new Nasabah("Citra", "33333")
+    };
+
+    private final Rekening[] daftarRekening = {
+        new Rekening(1000000, "1234"),
+        new Rekening(2000000, "5678"),
+        new Rekening(1500000, "1111")
+    };
+
+    private final Transaksi transaksi = new Transaksi();
 
     private final NumberFormat rupiah =
         NumberFormat.getCurrencyInstance(new Locale("id", "ID"));
 
     public ATMUI() {
+
         setTitle("ATM Sederhana");
         setSize(850, 600);
         setDefaultCloseOperation(JFrame.EXIT_ON_CLOSE);
@@ -29,26 +39,22 @@ public class ATMUI extends JFrame {
         setResizable(false);
 
         tampilkanLogin();
-        setVisible(true);
-    }
 
-    public static void main(String[] args) {
-        SwingUtilities.invokeLater(() -> new ATMUI());
+        setVisible(true);
     }
 
     // ================= LOGIN =================
 
     private void tampilkanLogin() {
 
-        JPanel utama = new JPanel(new GridBagLayout());
-        utama.setBackground(navy);
+        JPanel panel = new JPanel();
+        panel.setBackground(navy);
+        panel.setLayout(new GridBagLayout());
 
         JPanel form = new JPanel();
         form.setBackground(blue);
-        form.setPreferredSize(new Dimension(390, 400));
-        form.setBorder(
-            BorderFactory.createEmptyBorder(30, 35, 30, 35)
-        );
+        form.setPreferredSize(new Dimension(380, 390));
+        form.setBorder(BorderFactory.createEmptyBorder(30, 35, 30, 35));
         form.setLayout(new BoxLayout(form, BoxLayout.Y_AXIS));
 
         JLabel judul = new JLabel("ATM SEDERHANA");
@@ -60,53 +66,61 @@ public class ATMUI extends JFrame {
         subjudul.setForeground(white);
         subjudul.setAlignmentX(Component.CENTER_ALIGNMENT);
 
-        JTextField inputNomor = new JTextField();
-        inputNomor.setMaximumSize(new Dimension(310, 40));
+        JTextField inputRekening = new JTextField();
+        inputRekening.setMaximumSize(new Dimension(310, 40));
+        inputRekening.setFont(new Font("Arial", Font.PLAIN, 15));
 
         JPasswordField inputPIN = new JPasswordField();
         inputPIN.setMaximumSize(new Dimension(310, 40));
+        inputPIN.setFont(new Font("Arial", Font.PLAIN, 15));
 
-        JButton login = tombol("LOGIN");
+        JButton tombolLogin = buatTombol("LOGIN");
 
         form.add(judul);
         form.add(Box.createVerticalStrut(10));
         form.add(subjudul);
         form.add(Box.createVerticalStrut(35));
+
         form.add(label("Nomor Rekening"));
         form.add(Box.createVerticalStrut(8));
-        form.add(inputNomor);
+        form.add(inputRekening);
+
         form.add(Box.createVerticalStrut(18));
         form.add(label("PIN"));
         form.add(Box.createVerticalStrut(8));
         form.add(inputPIN);
+
         form.add(Box.createVerticalStrut(30));
-        form.add(login);
+        form.add(tombolLogin);
 
-        login.addActionListener(e -> {
+        tombolLogin.addActionListener(e -> {
 
-            String no = inputNomor.getText().trim();
-            String password = new String(inputPIN.getPassword());
+            String nomor = inputRekening.getText().trim();
+            String pin = new String(inputPIN.getPassword());
 
-            akunAktif = -1;
+            boolean berhasil = false;
 
-            for (int i = 0; i < nomor.length; i++) {
-                if (no.equals(nomor[i]) && password.equals(pin[i])) {
-                    akunAktif = i;
+            for (int i = 0; i < daftarNasabah.length; i++) {
+
+                if (nomor.equals(daftarNasabah[i].getNomorRekening())
+                        && daftarRekening[i].cekPin(pin)) {
+
+                    nasabah = daftarNasabah[i];
+                    rekening = daftarRekening[i];
+                    berhasil = true;
                     break;
                 }
             }
 
-            if (akunAktif != -1) {
-
+            if (berhasil) {
                 JOptionPane.showMessageDialog(
                     this,
-                    "Login berhasil!\nSelamat datang, " + nama[akunAktif]
+                    "Login berhasil!\nSelamat datang, " + nasabah.getNama()
                 );
 
                 tampilkanDashboard();
 
             } else {
-
                 JOptionPane.showMessageDialog(
                     this,
                     "Nomor rekening atau PIN salah!",
@@ -116,8 +130,8 @@ public class ATMUI extends JFrame {
             }
         });
 
-        utama.add(form);
-        setContentPane(utama);
+        panel.add(form);
+        setContentPane(panel);
         revalidate();
         repaint();
     }
@@ -129,49 +143,44 @@ public class ATMUI extends JFrame {
         JPanel utama = new JPanel(new BorderLayout());
         utama.setBackground(navy);
 
-        JPanel header = new JPanel(new BorderLayout());
+        JPanel header = new JPanel();
         header.setBackground(blue);
-        header.setBorder(
-            BorderFactory.createEmptyBorder(25, 30, 25, 30)
-        );
+        header.setBorder(BorderFactory.createEmptyBorder(25, 30, 25, 30));
+        header.setLayout(new BorderLayout());
 
         JLabel judul = new JLabel("ATM SEDERHANA");
         judul.setFont(new Font("Arial", Font.BOLD, 25));
         judul.setForeground(white);
 
-        JLabel sambutan = new JLabel(
-            "Selamat Datang, " + nama[akunAktif]
-        );
-        sambutan.setForeground(white);
-        sambutan.setFont(new Font("Arial", Font.PLAIN, 16));
+        JLabel nama = new JLabel("Selamat Datang, " + nasabah.getNama());
+        nama.setFont(new Font("Arial", Font.PLAIN, 16));
+        nama.setForeground(white);
 
         header.add(judul, BorderLayout.WEST);
-        header.add(sambutan, BorderLayout.EAST);
+        header.add(nama, BorderLayout.EAST);
 
-        JPanel menu = new JPanel(new GridLayout(3, 2, 20, 20));
-        menu.setBackground(navy);
-        menu.setBorder(
-            BorderFactory.createEmptyBorder(30, 60, 30, 60)
-        );
+        JPanel konten = new JPanel();
+        konten.setBackground(navy);
+        konten.setBorder(BorderFactory.createEmptyBorder(30, 60, 30, 60));
+        konten.setLayout(new GridLayout(3, 2, 20, 20));
 
-        menu.add(tombolMenu("CEK SALDO", this::cekSaldo));
-        menu.add(tombolMenu("TARIK TUNAI", this::tarikTunai));
-        menu.add(tombolMenu("SETOR TUNAI", this::setorTunai));
-        menu.add(tombolMenu("TRANSFER", this::transfer));
-        menu.add(tombolMenu("GANTI PIN", this::gantiPIN));
-        menu.add(tombolMenu("KELUAR", this::logout));
+        konten.add(buatTombolMenu("CEK SALDO", this::cekSaldo));
+        konten.add(buatTombolMenu("TARIK TUNAI", this::tarikTunai));
+        konten.add(buatTombolMenu("SETOR TUNAI", this::setorTunai));
+        konten.add(buatTombolMenu("TRANSFER", this::transfer));
+        konten.add(buatTombolMenu("GANTI PIN", this::gantiPin));
+        konten.add(buatTombolMenu("KELUAR", this::logout));
 
         JLabel footer = new JLabel(
             "ATM SEDERHANA | Layanan Perbankan Digital",
             SwingConstants.CENTER
         );
+
         footer.setForeground(white);
-        footer.setBorder(
-            BorderFactory.createEmptyBorder(10, 10, 20, 10)
-        );
+        footer.setBorder(BorderFactory.createEmptyBorder(10, 10, 20, 10));
 
         utama.add(header, BorderLayout.NORTH);
-        utama.add(menu, BorderLayout.CENTER);
+        utama.add(konten, BorderLayout.CENTER);
         utama.add(footer, BorderLayout.SOUTH);
 
         setContentPane(utama);
@@ -185,7 +194,7 @@ public class ATMUI extends JFrame {
 
         JOptionPane.showMessageDialog(
             this,
-            "Saldo Anda: " + rupiah.format(saldo[akunAktif]),
+            transaksi.cekSaldo(rekening),
             "Informasi Saldo",
             JOptionPane.INFORMATION_MESSAGE
         );
@@ -196,7 +205,8 @@ public class ATMUI extends JFrame {
     private void tarikTunai() {
 
         String input = JOptionPane.showInputDialog(
-            this, "Masukkan jumlah penarikan:"
+            this,
+            "Masukkan jumlah penarikan:"
         );
 
         if (input == null) return;
@@ -204,25 +214,16 @@ public class ATMUI extends JFrame {
         try {
 
             double jumlah = Double.parseDouble(input);
+            String hasil = transaksi.tarikTunai(rekening, jumlah);
 
-            if (jumlah <= 0) {
-                pesan("Jumlah penarikan tidak valid.");
-
-            } else if (jumlah > saldo[akunAktif]) {
-                pesan("Saldo tidak mencukupi.");
-
-            } else {
-
-                saldo[akunAktif] -= jumlah;
-
-                pesan(
-                    "Penarikan berhasil!\nSisa saldo: "
-                    + rupiah.format(saldo[akunAktif])
-                );
-            }
+            JOptionPane.showMessageDialog(this, hasil);
 
         } catch (NumberFormatException e) {
-            pesan("Masukkan jumlah berupa angka!");
+
+            JOptionPane.showMessageDialog(
+                this,
+                "Masukkan jumlah berupa angka!"
+            );
         }
     }
 
@@ -231,7 +232,8 @@ public class ATMUI extends JFrame {
     private void setorTunai() {
 
         String input = JOptionPane.showInputDialog(
-            this, "Masukkan jumlah setoran:"
+            this,
+            "Masukkan jumlah setoran:"
         );
 
         if (input == null) return;
@@ -239,22 +241,16 @@ public class ATMUI extends JFrame {
         try {
 
             double jumlah = Double.parseDouble(input);
+            String hasil = transaksi.setorTunai(rekening, jumlah);
 
-            if (jumlah <= 0) {
-                pesan("Jumlah setoran tidak valid.");
-
-            } else {
-
-                saldo[akunAktif] += jumlah;
-
-                pesan(
-                    "Setor tunai berhasil!\nSaldo sekarang: "
-                    + rupiah.format(saldo[akunAktif])
-                );
-            }
+            JOptionPane.showMessageDialog(this, hasil);
 
         } catch (NumberFormatException e) {
-            pesan("Masukkan jumlah berupa angka!");
+
+            JOptionPane.showMessageDialog(
+                this,
+                "Masukkan jumlah berupa angka!"
+            );
         }
     }
 
@@ -262,33 +258,46 @@ public class ATMUI extends JFrame {
 
     private void transfer() {
 
-        String tujuan = JOptionPane.showInputDialog(
-            this, "Masukkan nomor rekening tujuan:"
+        String nomor = JOptionPane.showInputDialog(
+            this,
+            "Masukkan nomor rekening tujuan:"
         );
 
-        if (tujuan == null) return;
+        if (nomor == null) return;
 
-        int indeks = -1;
+        Rekening tujuan = null;
 
-        for (int i = 0; i < nomor.length; i++) {
-            if (tujuan.trim().equals(nomor[i])) {
-                indeks = i;
+        for (int i = 0; i < daftarNasabah.length; i++) {
+
+            if (nomor.trim().equals(
+                    daftarNasabah[i].getNomorRekening())) {
+
+                tujuan = daftarRekening[i];
                 break;
             }
         }
 
-        if (indeks == -1) {
-            pesan("Rekening tujuan tidak ditemukan!");
+        if (tujuan == null) {
+
+            JOptionPane.showMessageDialog(
+                this,
+                "Rekening tujuan tidak ditemukan!"
+            );
             return;
         }
 
-        if (indeks == akunAktif) {
-            pesan("Tidak bisa transfer ke rekening sendiri!");
+        if (tujuan == rekening) {
+
+            JOptionPane.showMessageDialog(
+                this,
+                "Tidak bisa transfer ke rekening sendiri!"
+            );
             return;
         }
 
         String input = JOptionPane.showInputDialog(
-            this, "Masukkan jumlah transfer:"
+            this,
+            "Masukkan jumlah transfer:"
         );
 
         if (input == null) return;
@@ -297,33 +306,24 @@ public class ATMUI extends JFrame {
 
             double jumlah = Double.parseDouble(input);
 
-            if (jumlah <= 0) {
-                pesan("Jumlah transfer tidak valid.");
+            String hasil = transaksi.transfer(
+                rekening, tujuan, jumlah
+            );
 
-            } else if (jumlah > saldo[akunAktif]) {
-                pesan("Saldo tidak mencukupi.");
-
-            } else {
-
-                saldo[akunAktif] -= jumlah;
-                saldo[indeks] += jumlah;
-
-                pesan(
-                    "Transfer berhasil!\n"
-                    + "Jumlah: " + rupiah.format(jumlah)
-                    + "\nSisa saldo: "
-                    + rupiah.format(saldo[akunAktif])
-                );
-            }
+            JOptionPane.showMessageDialog(this, hasil);
 
         } catch (NumberFormatException e) {
-            pesan("Masukkan jumlah berupa angka!");
+
+            JOptionPane.showMessageDialog(
+                this,
+                "Masukkan jumlah berupa angka!"
+            );
         }
     }
 
     // ================= GANTI PIN =================
 
-    private void gantiPIN() {
+    private void gantiPin() {
 
         JPasswordField input = new JPasswordField();
 
@@ -340,12 +340,19 @@ public class ATMUI extends JFrame {
 
         if (!pinBaru.matches("[0-9]{4}")) {
 
-            pesan("PIN harus terdiri dari 4 angka!");
+            JOptionPane.showMessageDialog(
+                this,
+                "PIN harus terdiri dari 4 angka!"
+            );
 
         } else {
 
-            pin[akunAktif] = pinBaru;
-            pesan("PIN berhasil diganti!");
+            rekening.gantiPin(pinBaru);
+
+            JOptionPane.showMessageDialog(
+                this,
+                "PIN berhasil diganti!"
+            );
         }
     }
 
@@ -361,7 +368,9 @@ public class ATMUI extends JFrame {
         );
 
         if (pilihan == JOptionPane.YES_OPTION) {
-            akunAktif = -1;
+
+            nasabah = null;
+            rekening = null;
             tampilkanLogin();
         }
     }
@@ -377,37 +386,33 @@ public class ATMUI extends JFrame {
         return hasil;
     }
 
-    private JButton tombol(String teks) {
+    private JButton buatTombol(String teks) {
 
-        JButton hasil = new JButton(teks);
-        hasil.setBackground(lightBlue);
-        hasil.setForeground(white);
-        hasil.setFont(new Font("Arial", Font.BOLD, 16));
-        hasil.setFocusPainted(false);
-        hasil.setBorderPainted(false);
-        hasil.setAlignmentX(Component.CENTER_ALIGNMENT);
-        hasil.setMaximumSize(new Dimension(310, 45));
-        hasil.setCursor(new Cursor(Cursor.HAND_CURSOR));
+        JButton tombol = new JButton(teks);
+        tombol.setBackground(lightBlue);
+        tombol.setForeground(white);
+        tombol.setFont(new Font("Arial", Font.BOLD, 16));
+        tombol.setFocusPainted(false);
+        tombol.setBorderPainted(false);
+        tombol.setAlignmentX(Component.CENTER_ALIGNMENT);
+        tombol.setMaximumSize(new Dimension(310, 45));
+        tombol.setCursor(new Cursor(Cursor.HAND_CURSOR));
 
-        return hasil;
+        return tombol;
     }
 
-    private JButton tombolMenu(String teks, Runnable aksi) {
+    private JButton buatTombolMenu(String teks, Runnable aksi) {
 
-        JButton hasil = new JButton(teks);
-        hasil.setBackground(blue);
-        hasil.setForeground(white);
-        hasil.setFont(new Font("Arial", Font.BOLD, 17));
-        hasil.setFocusPainted(false);
-        hasil.setBorder(BorderFactory.createLineBorder(lightBlue, 2));
-        hasil.setCursor(new Cursor(Cursor.HAND_CURSOR));
+        JButton tombol = new JButton(teks);
+        tombol.setBackground(blue);
+        tombol.setForeground(white);
+        tombol.setFont(new Font("Arial", Font.BOLD, 17));
+        tombol.setFocusPainted(false);
+        tombol.setBorder(BorderFactory.createLineBorder(lightBlue, 2));
+        tombol.setCursor(new Cursor(Cursor.HAND_CURSOR));
 
-        hasil.addActionListener(e -> aksi.run());
+        tombol.addActionListener(e -> aksi.run());
 
-        return hasil;
-    }
-
-    private void pesan(String teks) {
-        JOptionPane.showMessageDialog(this, teks);
+        return tombol;
     }
 }
