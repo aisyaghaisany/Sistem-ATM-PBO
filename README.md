@@ -8,8 +8,8 @@ Aplikasi ini dibuat untuk menggambarkan sistem layanan ATM yang melibatkan penge
 ## Anggota Kelompok 3
 
 1. **Aisya Ghaisany** – 250810701100029
-2. **Salwa**
-3. **Annisa**
+2. **Annisa Fadhilah** - 250810701100086
+3. **Salwa Fadhilla** -250810701100103
 
 ## Struktur Project
 
