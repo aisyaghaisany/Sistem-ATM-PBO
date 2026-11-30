@@ -1,4 +1,3 @@
-
 public class Transaksi {
 
     public String cekSaldo(Rekening rekening) {
